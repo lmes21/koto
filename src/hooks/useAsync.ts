@@ -13,6 +13,14 @@ export function useAsync<T>(load: () => Promise<T>) {
     error: null,
   })
   const [attempt, setAttempt] = useState(0)
+  const [currentLoad, setCurrentLoad] = useState(() => load)
+
+  // Si cambia la función de carga (otra fuente de datos, otro periodo...),
+  // descartamos lo anterior y volvemos al estado de carga.
+  if (currentLoad !== load) {
+    setCurrentLoad(() => load)
+    setState({ data: null, loading: true, error: null })
+  }
 
   useEffect(() => {
     let cancelled = false
