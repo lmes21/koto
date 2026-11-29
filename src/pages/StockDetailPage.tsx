@@ -5,7 +5,7 @@ import { PriceChart } from '../components/PriceChart'
 import { RANGE_DAYS, type TimeRange } from '../data/mockHistory'
 import { useAsync } from '../hooks/useAsync'
 import { useFavorites } from '../hooks/useFavorites'
-import { fetchHistory, fetchStock } from '../services/stockService'
+import { useDataSource } from '../context/dataSourceContext'
 import type { Stock } from '../types/stock'
 import { formatPercent, formatPrice } from '../utils/format'
 
@@ -13,7 +13,11 @@ const ranges = Object.keys(RANGE_DAYS) as TimeRange[]
 
 export function StockDetailPage() {
   const { symbol = '' } = useParams()
-  const loadStock = useCallback(() => fetchStock(symbol), [symbol])
+  const { provider } = useDataSource()
+  const loadHistory = useCallback(
+    () => provider.fetchHistory(stock.symbol, RANGE_DAYS[range]),
+    [provider, stock.symbol, range],
+  )
   const { data: stock, loading, error, retry } = useAsync(loadStock)
 
   return (
@@ -155,7 +159,10 @@ function StockDetail({ stock }: { stock: Stock }) {
       )}
 
       <p className="mt-8 text-center text-xs text-slate-500">
-        Datos de ejemplo. Esto no es consejo de inversión.
+        {provider.kind === 'demo'
+          ? 'Modo demo: datos de ejemplo.'
+          : 'Datos de mercado: Tiingo.'}{' '}
+        Esto no es consejo de inversión.
       </p>
     </>
   )
