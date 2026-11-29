@@ -2,10 +2,10 @@ import { useCallback, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { PriceChart } from '../components/PriceChart'
+import { useDataSource } from '../context/dataSourceContext'
 import { RANGE_DAYS, type TimeRange } from '../data/mockHistory'
 import { useAsync } from '../hooks/useAsync'
 import { useFavorites } from '../hooks/useFavorites'
-import { useDataSource } from '../context/dataSourceContext'
 import type { Stock } from '../types/stock'
 import { formatPercent, formatPrice } from '../utils/format'
 
@@ -14,9 +14,9 @@ const ranges = Object.keys(RANGE_DAYS) as TimeRange[]
 export function StockDetailPage() {
   const { symbol = '' } = useParams()
   const { provider } = useDataSource()
-  const loadHistory = useCallback(
-    () => provider.fetchHistory(stock.symbol, RANGE_DAYS[range]),
-    [provider, stock.symbol, range],
+  const loadStock = useCallback(
+    () => provider.fetchStock(symbol),
+    [provider, symbol],
   )
   const { data: stock, loading, error, retry } = useAsync(loadStock)
 
@@ -54,10 +54,11 @@ export function StockDetailPage() {
 function StockDetail({ stock }: { stock: Stock }) {
   const [range, setRange] = useState<TimeRange>('1M')
   const { isFavorite, toggleFavorite } = useFavorites()
+  const { provider } = useDataSource()
 
   const loadHistory = useCallback(
-    () => fetchHistory(stock.symbol, RANGE_DAYS[range]),
-    [stock.symbol, range],
+    () => provider.fetchHistory(stock.symbol, RANGE_DAYS[range]),
+    [provider, stock.symbol, range],
   )
   const history = useAsync(loadHistory)
 
