@@ -1,18 +1,20 @@
 import { useState } from 'react'
+import { ErrorMessage } from '../components/ErrorMessage'
 import { Pagination } from '../components/Pagination'
 import { SearchBar } from '../components/SearchBar'
 import { SectorFilter } from '../components/SectorFilter'
 import { StockCard } from '../components/StockCard'
+import { StockCardSkeleton } from '../components/StockCardSkeleton'
 import { TrendFilter } from '../components/TrendFilter'
-import { mockStocks } from '../data/mockStocks'
+import { useAsync } from '../hooks/useAsync'
 import { useDebounce } from '../hooks/useDebounce'
 import { useFavorites } from '../hooks/useFavorites'
+import { fetchStocks } from '../services/stockService'
 import type { Trend } from '../types/stock'
 import { filterStocks } from '../utils/filterStocks'
 import { paginate, totalPages } from '../utils/paginate'
 
 const PAGE_SIZE = 6
-const sectors = [...new Set(mockStocks.map((stock) => stock.sector))]
 
 export function HomePage() {
   const [query, setQuery] = useState('')
@@ -22,10 +24,14 @@ export function HomePage() {
   const [page, setPage] = useState(1)
   const debouncedQuery = useDebounce(query, 300)
   const { isFavorite, toggleFavorite } = useFavorites()
+  const { data, loading, error, retry } = useAsync(fetchStocks)
+
+  const stocks = data ?? []
+  const sectors = [...new Set(stocks.map((stock) => stock.sector))]
 
   const source = onlyFavorites
-    ? mockStocks.filter((stock) => isFavorite(stock.symbol))
-    : mockStocks
+    ? stocks.filter((stock) => isFavorite(stock.symbol))
+    : stocks
   const filtered = filterStocks(source, { query: debouncedQuery, sector, trend })
   const pages = totalPages(filtered.length, PAGE_SIZE)
   const currentPage = Math.min(page, pages)
@@ -88,7 +94,19 @@ export function HomePage() {
       </section>
 
       <main className="mx-auto max-w-6xl px-4 pb-12">
-        {visibleStocks.length === 0 ? (
+        {loading && !data ? (
+          <div
+            className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+            role="status"
+            aria-label="Cargando acciones"
+          >
+            {Array.from({ length: PAGE_SIZE }, (_, index) => (
+              <StockCardSkeleton key={index} />
+            ))}
+          </div>
+        ) : error ? (
+          <ErrorMessage message={error} onRetry={retry} />
+        ) : visibleStocks.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-slate-800 p-8 text-center text-slate-400">
             {emptyMessage}
           </p>
