@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { defineConfig, type Plugin } from 'vite'
-import { handleTiingoProxy } from './server/tiingoProxy'
+import { handleTiingoProxy } from './server/tiingoProxy.js'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 

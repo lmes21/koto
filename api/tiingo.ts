@@ -1,4 +1,4 @@
-import { handleTiingoProxy } from '../server/tiingoProxy'
+import { handleTiingoProxy } from '../server/tiingoProxy.js'
 
 export default {
   fetch: handleTiingoProxy,
