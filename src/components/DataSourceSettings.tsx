@@ -146,8 +146,9 @@ export function DataSourceSettings() {
             )}
 
             <p className="text-xs text-slate-500">
-              Tu token solo se envía a api.tiingo.com. Koto no tiene servidor
-              propio y no lo guarda en ningún otro sitio.
+              Tu token se guarda solo en este navegador. Al pedir datos pasa por
+              una función de Koto que lo reenvía a Tiingo en ese momento, sin
+              guardarlo ni registrarlo.
             </p>
 
             <div className="flex flex-wrap gap-3">

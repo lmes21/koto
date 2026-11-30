@@ -2,7 +2,9 @@ import { STOCK_CATALOG, type CatalogItem } from '../../data/catalog'
 import type { PricePoint, Stock } from '../../types/stock'
 import type { StockProvider } from './types'
 
-const BASE_URL = 'https://api.tiingo.com/tiingo/daily'
+// Tiingo no permite llamadas desde el navegador (CORS), así que pasamos por
+// nuestro propio endpoint del mismo origen. Ver server/tiingoProxy.ts.
+const PROXY_URL = '/api/tiingo'
 const CACHE_TTL_MS = 10 * 60 * 1000
 const LATEST_WINDOW_DAYS = 10
 const SYMBOL_PATTERN = /^[A-Za-z]{1,6}(-[A-Za-z]{1,2})?$/
@@ -57,12 +59,12 @@ export function createTiingoProvider(token: string): StockProvider {
     const cached = cache.get(key)
     if (cached && cached.expires > Date.now()) return cached.rows
 
-    const url = `${BASE_URL}/${encodeURIComponent(symbol)}/prices?startDate=${startDate}`
+    const url = `${PROXY_URL}?symbol=${encodeURIComponent(symbol)}&startDate=${startDate}`
 
     let response: Response
     try {
       response = await fetch(url, {
-        headers: { Authorization: `Token ${token}` },
+        headers: { Authorization: `Bearer ${token}` },
         credentials: 'omit',
       })
     } catch {

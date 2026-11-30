@@ -21,13 +21,15 @@ afterEach(() => {
 })
 
 describe('tiingoProvider', () => {
-  it('envía el token en la cabecera Authorization y nunca en la URL', async () => {
+  it('envía el token a nuestro proxy en la cabecera y nunca en la URL', async () => {
     const fetchMock = stubFetch(rows)
     await createTiingoProvider(TOKEN).fetchHistory('NVDA', 30)
 
     const [url, options] = fetchMock.mock.calls[0]
+    expect(String(url)).toMatch(/^\/api\/tiingo\?/)
+    expect(String(url)).not.toContain('api.tiingo.com')
     expect(String(url)).not.toContain(TOKEN)
-    expect(options.headers.Authorization).toBe(`Token ${TOKEN}`)
+    expect(options.headers.Authorization).toBe(`Bearer ${TOKEN}`)
   })
 
   it('rechaza símbolos no válidos sin hacer ninguna petición', async () => {
