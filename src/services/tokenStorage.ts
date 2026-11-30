@@ -1,3 +1,4 @@
+import { clearRowsCache } from './providers/rowsCache'
 export const TOKEN_STORAGE_KEY = 'koto:tiingo-token'
 
 export interface SavedToken {
@@ -41,6 +42,7 @@ export function clearToken(): void {
   try {
     sessionStorage.removeItem(TOKEN_STORAGE_KEY)
     localStorage.removeItem(TOKEN_STORAGE_KEY)
+    clearRowsCache()
   } catch {
     // nada que borrar
   }
