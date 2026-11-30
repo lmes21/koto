@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react'
+import { DataSourceSettings } from '../components/DataSourceSettings'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { Pagination } from '../components/Pagination'
 import { SearchBar } from '../components/SearchBar'
@@ -6,16 +7,18 @@ import { SectorFilter } from '../components/SectorFilter'
 import { StockCard } from '../components/StockCard'
 import { StockCardSkeleton } from '../components/StockCardSkeleton'
 import { TrendFilter } from '../components/TrendFilter'
+import { useDataSource } from '../context/dataSourceContext'
+import { STOCK_CATALOG } from '../data/catalog'
 import { useAsync } from '../hooks/useAsync'
 import { useDebounce } from '../hooks/useDebounce'
 import { useFavorites } from '../hooks/useFavorites'
 import type { Trend } from '../types/stock'
+import { filterCatalog } from '../utils/filterCatalog'
 import { filterStocks } from '../utils/filterStocks'
 import { paginate, totalPages } from '../utils/paginate'
-import { DataSourceSettings } from '../components/DataSourceSettings'
-import { useDataSource } from '../context/dataSourceContext'
 
 const PAGE_SIZE = 6
+const SECTORS = [...new Set(STOCK_CATALOG.map((item) => item.sector))]
 
 export function HomePage() {
   const [query, setQuery] = useState('')
@@ -26,19 +29,56 @@ export function HomePage() {
   const debouncedQuery = useDebounce(query, 300)
   const { isFavorite, toggleFavorite } = useFavorites()
   const { provider } = useDataSource()
-  const loadStocks = useCallback(() => provider.fetchStocks(), [provider])
+
+  // Con datos de ejemplo se carga todo el catálogo (es local y gratis), así que
+  // se puede filtrar por tendencia al instante. Con datos reales solo se piden
+  // las acciones de la página visible, para no agotar el cupo de Tiingo.
+  const canFilterByTrend = provider.kind === 'demo'
+
+  const scoped = onlyFavorites
+    ? STOCK_CATALOG.filter((item) => isFavorite(item.symbol))
+    : STOCK_CATALOG
+  const byText = filterCatalog(scoped, { query: debouncedQuery, sector })
+
+  const requestPage = Math.min(page, totalPages(byText.length, PAGE_SIZE))
+  const requestedItems = canFilterByTrend
+    ? STOCK_CATALOG
+    : paginate(byText, requestPage, PAGE_SIZE)
+  const requestedKey = requestedItems.map((item) => item.symbol).join(',')
+
+  const loadStocks = useCallback(
+    () =>
+      provider.fetchStocks(requestedKey === '' ? [] : requestedKey.split(',')),
+    [provider, requestedKey],
+  )
   const { data, loading, error, retry } = useAsync(loadStocks)
 
   const stocks = data ?? []
-  const sectors = [...new Set(stocks.map((stock) => stock.sector))]
+  const stockBySymbol = new Map(stocks.map((stock) => [stock.symbol, stock]))
 
-  const source = onlyFavorites
-    ? stocks.filter((stock) => isFavorite(stock.symbol))
-    : stocks
-  const filtered = filterStocks(source, { query: debouncedQuery, sector, trend })
-  const pages = totalPages(filtered.length, PAGE_SIZE)
+  const symbolsPassingTrend =
+    canFilterByTrend && trend !== 'all'
+      ? new Set(
+          filterStocks(stocks, { query: '', sector: 'Todos', trend }).map(
+            (stock) => stock.symbol,
+          ),
+        )
+      : null
+  const matches = symbolsPassingTrend
+    ? byText.filter((item) => symbolsPassingTrend.has(item.symbol))
+    : byText
+
+  const pages = totalPages(matches.length, PAGE_SIZE)
   const currentPage = Math.min(page, pages)
-  const visibleStocks = paginate(filtered, currentPage, PAGE_SIZE)
+  const pageItems = paginate(matches, currentPage, PAGE_SIZE)
+  const visibleStocks = pageItems.flatMap((item) => {
+    const stock = stockBySymbol.get(item.symbol)
+    return stock ? [stock] : []
+  })
+  const missing =
+    !canFilterByTrend && data
+      ? pageItems.filter((item) => !stockBySymbol.has(item.symbol))
+      : []
 
   const handleQueryChange = (value: string) => {
     setQuery(value)
@@ -61,7 +101,7 @@ export function HomePage() {
   }
 
   const emptyMessage =
-    onlyFavorites && source.length === 0
+    onlyFavorites && scoped.length === 0
       ? 'Aún no tienes favoritas. Pulsa la ★ de una acción para guardarla.'
       : 'No hay acciones que coincidan con tu búsqueda.'
 
@@ -78,12 +118,19 @@ export function HomePage() {
       <section className="mx-auto max-w-6xl space-y-4 px-4 pb-6">
         <SearchBar value={query} onChange={handleQueryChange} />
         <SectorFilter
-          sectors={sectors}
+          sectors={SECTORS}
           selected={sector}
           onSelect={handleSectorChange}
         />
         <div className="flex flex-wrap items-center gap-4">
-          <TrendFilter selected={trend} onSelect={handleTrendChange} />
+          {canFilterByTrend ? (
+            <TrendFilter selected={trend} onSelect={handleTrendChange} />
+          ) : (
+            <p className="text-xs text-slate-400">
+              La tendencia solo se filtra en modo demo: con datos reales se
+              consulta una página cada vez para cuidar el límite de Tiingo.
+            </p>
+          )}
           <button
             type="button"
             onClick={() => handleOnlyFavoritesChange(!onlyFavorites)}
@@ -127,6 +174,14 @@ export function HomePage() {
               />
             ))}
           </div>
+        )}
+
+        {missing.length > 0 && (
+          <p className="mt-4 text-sm text-amber-300" role="status">
+            Sin datos ahora mismo para: {missing.map((item) => item.symbol).join(', ')}.
+            Puede que Tiingo aún no tenga esa acción o que hayas agotado el cupo
+            por hora.
+          </p>
         )}
 
         <Pagination

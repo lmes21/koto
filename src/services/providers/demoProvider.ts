@@ -7,9 +7,12 @@ const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 export const demoProvider: StockProvider = {
   kind: 'demo',
 
-  async fetchStocks() {
+  async fetchStocks(symbols) {
     await delay(700)
-    return mockStocks
+    return symbols.flatMap((symbol) => {
+      const stock = mockStocks.find((item) => item.symbol === symbol.toUpperCase())
+      return stock ? [stock] : []
+    })
   },
 
   async fetchStock(symbol) {

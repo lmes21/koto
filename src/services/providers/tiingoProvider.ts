@@ -1,11 +1,13 @@
 import { STOCK_CATALOG, type CatalogItem } from '../../data/catalog'
 import type { PricePoint, Stock } from '../../types/stock'
+import { readCachedRows, writeCachedRows } from './rowsCache'
 import type { StockProvider } from './types'
 
 // Tiingo no permite llamadas desde el navegador (CORS), así que pasamos por
 // nuestro propio endpoint del mismo origen. Ver server/tiingoProxy.ts.
 const PROXY_URL = '/api/tiingo'
-const CACHE_TTL_MS = 10 * 60 * 1000
+// Los datos diarios solo cambian una vez al día: una hora es seguro y ahorra cupo.
+const CACHE_TTL_MS = 60 * 60 * 1000
 const LATEST_WINDOW_DAYS = 10
 const SYMBOL_PATTERN = /^[A-Za-z]{1,6}(-[A-Za-z]{1,2})?$/
 
@@ -48,17 +50,15 @@ function toStock(item: CatalogItem, rows: TiingoRow[]): Stock | null {
 }
 
 export function createTiingoProvider(token: string): StockProvider {
-  // La caché vive dentro del proveedor: al desconectar, se descarta con él.
-  const cache = new Map<string, { expires: number; rows: TiingoRow[] }>()
+  // Caché en memoria (se descarta con el proveedor al desconectar) y peticiones
+  // en curso, para no repetir la misma petición si se pide dos veces a la vez.
+  const memory = new Map<string, { expires: number; rows: TiingoRow[] }>()
+  const inflight = new Map<string, Promise<TiingoRow[]>>()
 
-  async function fetchRows(symbol: string, days: number): Promise<TiingoRow[]> {
-    if (!SYMBOL_PATTERN.test(symbol)) throw new Error('Símbolo no válido')
-
-    const startDate = isoDaysAgo(days)
-    const key = `${symbol.toUpperCase()}:${startDate}`
-    const cached = cache.get(key)
-    if (cached && cached.expires > Date.now()) return cached.rows
-
+  async function requestRows(
+    symbol: string,
+    startDate: string,
+  ): Promise<TiingoRow[]> {
     const url = `${PROXY_URL}?symbol=${encodeURIComponent(symbol)}&startDate=${startDate}`
 
     let response: Response
@@ -89,17 +89,50 @@ export function createTiingoProvider(token: string): StockProvider {
     if (!Array.isArray(data) || !data.every(isTiingoRow)) {
       throw new Error('Respuesta inesperada de Tiingo.')
     }
-
-    cache.set(key, { expires: Date.now() + CACHE_TTL_MS, rows: data })
     return data
+  }
+
+  async function fetchRows(symbol: string, days: number): Promise<TiingoRow[]> {
+    if (!SYMBOL_PATTERN.test(symbol)) throw new Error('Símbolo no válido')
+
+    const startDate = isoDaysAgo(days)
+    const key = `${symbol.toUpperCase()}:${startDate}`
+
+    const inMemory = memory.get(key)
+    if (inMemory && inMemory.expires > Date.now()) return inMemory.rows
+
+    const stored = readCachedRows(key, isTiingoRow)
+    if (stored) return stored
+
+    const pending = inflight.get(key)
+    if (pending) return pending
+
+    const request = requestRows(symbol, startDate)
+      .then((rows) => {
+        memory.set(key, { expires: Date.now() + CACHE_TTL_MS, rows })
+        writeCachedRows(key, rows, CACHE_TTL_MS)
+        return rows
+      })
+      .finally(() => inflight.delete(key))
+
+    inflight.set(key, request)
+    return request
   }
 
   return {
     kind: 'tiingo',
 
-    async fetchStocks() {
+    async fetchStocks(symbols) {
+      const items = symbols.flatMap((symbol) => {
+        const item = STOCK_CATALOG.find(
+          (entry) => entry.symbol === symbol.toUpperCase(),
+        )
+        return item ? [item] : []
+      })
+      if (items.length === 0) return []
+
       const settled = await Promise.allSettled(
-        STOCK_CATALOG.map(async (item) =>
+        items.map(async (item) =>
           toStock(item, await fetchRows(item.symbol, LATEST_WINDOW_DAYS)),
         ),
       )
