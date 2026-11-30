@@ -145,7 +145,7 @@ export function DataSourceSettings() {
               </p>
             )}
 
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-400">
               Tu token se guarda solo en este navegador. Al pedir datos pasa por
               una función de Koto que lo reenvía a Tiingo en ese momento, sin
               guardarlo ni registrarlo.

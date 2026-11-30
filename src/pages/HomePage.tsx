@@ -135,7 +135,7 @@ export function HomePage() {
           onPageChange={setPage}
         />
 
-        <p className="mt-8 text-center text-xs text-slate-500">
+        <p className="mt-8 text-center text-xs text-slate-400">
           {provider.kind === 'demo'
             ? 'Modo demo: datos de ejemplo.'
             : 'Datos de mercado: Tiingo.'}{' '}
