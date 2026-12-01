@@ -106,7 +106,7 @@ export function HomePage() {
       : 'No hay acciones que coincidan con tu búsqueda.'
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
+    <div className="min-h-screen bg-canvas text-ink">
       <header className="mx-auto flex max-w-6xl flex-wrap items-start justify-between gap-4 px-4 py-8">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Koto</h1>

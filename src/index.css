@@ -1,1 +1,26 @@
 @import "tailwindcss";
+@import "@fontsource-variable/outfit";
+
+@theme {
+  --font-sans: "Outfit Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-canvas: #0b0b0c;
+  --color-surface: #141415;
+  --color-surface-raised: #1c1c1e;
+  --color-line: #262629;
+  --color-ink: #f4f4f5;
+  --color-ink-muted: #a1a1aa;
+  --color-up: #6ee7a8;
+  --color-down: #f87171;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+  }
+}
