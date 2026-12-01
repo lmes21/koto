@@ -3,6 +3,7 @@ import type { Stock } from '../types/stock'
 import { formatPercent, formatPrice } from '../utils/format'
 import { FavoriteButton } from './FavoriteButton'
 import { StockAvatar } from './StockAvatar'
+import { Sparkline } from './Sparkline'
 
 interface StockCardProps {
   stock: Stock
@@ -45,6 +46,8 @@ export function StockCard({ stock, isFavorite, onToggleFavorite }: StockCardProp
         </span>
       </div>
 
+      {stock.spark && <Sparkline values={stock.spark} className="mt-4 h-10 w-full" />}
+      
       <p className="mt-3 text-xs text-ink-muted">{stock.sector}</p>
     </article>
   )
