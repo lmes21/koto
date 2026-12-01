@@ -1,4 +1,5 @@
 import type { Trend } from '../types/stock'
+import { pillClass } from './pillClass'
 
 interface TrendFilterProps {
   selected: Trend
@@ -24,11 +25,7 @@ export function TrendFilter({ selected, onSelect }: TrendFilterProps) {
           type="button"
           onClick={() => onSelect(option.value)}
           aria-pressed={selected === option.value}
-          className={`rounded-full px-3 py-1 text-sm transition ${
-            selected === option.value
-              ? 'bg-sky-500 text-slate-950'
-              : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-          }`}
+          className={pillClass(selected === option.value)}
         >
           {option.label}
         </button>

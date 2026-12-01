@@ -8,7 +8,7 @@ export function Pagination({ page, totalPages, onPageChange }: PaginationProps) 
   if (totalPages <= 1) return null
 
   const buttonClass =
-    'rounded-lg bg-slate-800 px-4 py-2 text-sm transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40'
+    'rounded-full border border-line bg-surface px-5 py-2 text-sm transition hover:border-zinc-600 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-line'
 
   return (
     <nav
@@ -23,7 +23,7 @@ export function Pagination({ page, totalPages, onPageChange }: PaginationProps) 
       >
         Anterior
       </button>
-      <span className="text-sm text-slate-400">
+      <span className="text-sm text-ink-muted">
         Página {page} de {totalPages}
       </span>
       <button

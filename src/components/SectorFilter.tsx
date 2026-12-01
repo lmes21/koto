@@ -1,3 +1,5 @@
+import { pillClass } from './pillClass'
+
 interface SectorFilterProps {
   sectors: string[]
   selected: string
@@ -19,11 +21,7 @@ export function SectorFilter({ sectors, selected, onSelect }: SectorFilterProps)
           type="button"
           onClick={() => onSelect(sector)}
           aria-pressed={selected === sector}
-          className={`rounded-full px-3 py-1 text-sm transition ${
-            selected === sector
-              ? 'bg-sky-500 text-slate-950'
-              : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-          }`}
+          className={pillClass(selected === sector)}
         >
           {sector}
         </button>
