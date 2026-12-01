@@ -66,4 +66,45 @@ describe('tiingoProvider', () => {
     expect(stock?.change).toBe(10)
     expect(stock?.changePercent).toBeCloseTo(10)
   })
+
+  it('incluye apertura, máximo, mínimo y volumen cuando Tiingo los envía', async () => {
+    stubFetch([
+      {
+        date: '2026-11-25T00:00:00.000Z',
+        close: 100,
+        adjClose: 100,
+        open: 99,
+        high: 101,
+        low: 98,
+        volume: 1_000_000,
+      },
+      {
+        date: '2026-11-26T00:00:00.000Z',
+        close: 110,
+        adjClose: 110,
+        open: 104,
+        high: 111,
+        low: 103,
+        volume: 2_500_000,
+      },
+    ])
+    const stock = await createTiingoProvider(TOKEN).fetchStock('NVDA')
+
+    expect(stock?.stats).toEqual({
+      open: 104,
+      high: 111,
+      low: 103,
+      close: 110,
+      volume: 2_500_000,
+    })
+    expect(stock?.spark).toEqual([100, 110])
+  })
+
+  it('deja las estadísticas sin definir si Tiingo no envía esos campos', async () => {
+    stubFetch(rows)
+    const stock = await createTiingoProvider(TOKEN).fetchStock('NVDA')
+
+    expect(stock?.stats).toBeUndefined()
+    expect(stock?.spark).toEqual([100, 110])
+  })
 })

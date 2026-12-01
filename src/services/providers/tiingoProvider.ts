@@ -1,5 +1,5 @@
 import { STOCK_CATALOG, type CatalogItem } from '../../data/catalog'
-import type { PricePoint, Stock } from '../../types/stock'
+import type { DayStats, PricePoint, Stock } from '../../types/stock'
 import { readCachedRows, writeCachedRows } from './rowsCache'
 import type { StockProvider } from './types'
 
@@ -8,13 +8,22 @@ import type { StockProvider } from './types'
 const PROXY_URL = '/api/tiingo'
 // Los datos diarios solo cambian una vez al día: una hora es seguro y ahorra cupo.
 const CACHE_TTL_MS = 60 * 60 * 1000
-const LATEST_WINDOW_DAYS = 10
+const LATEST_WINDOW_DAYS = 14
+const SPARK_POINTS = 10
 const SYMBOL_PATTERN = /^[A-Za-z]{1,6}(-[A-Za-z]{1,2})?$/
 
 interface TiingoRow {
   date: string
   close: number
   adjClose: number
+  open?: number
+  high?: number
+  low?: number
+  volume?: number
+}
+
+function isOptionalNumber(value: unknown): boolean {
+  return value === undefined || value === null || typeof value === 'number'
 }
 
 function isTiingoRow(value: unknown): value is TiingoRow {
@@ -23,7 +32,11 @@ function isTiingoRow(value: unknown): value is TiingoRow {
   return (
     typeof row.date === 'string' &&
     typeof row.close === 'number' &&
-    typeof row.adjClose === 'number'
+    typeof row.adjClose === 'number' &&
+    isOptionalNumber(row.open) &&
+    isOptionalNumber(row.high) &&
+    isOptionalNumber(row.low) &&
+    isOptionalNumber(row.volume)
   )
 }
 
@@ -31,6 +44,19 @@ function isoDaysAgo(days: number): string {
   const date = new Date()
   date.setDate(date.getDate() - days)
   return date.toISOString().slice(0, 10)
+}
+
+function toStats(row: TiingoRow): DayStats | undefined {
+  const { open, high, low, volume } = row
+  if (
+    typeof open !== 'number' ||
+    typeof high !== 'number' ||
+    typeof low !== 'number' ||
+    typeof volume !== 'number'
+  ) {
+    return undefined
+  }
+  return { open, high, low, close: row.close, volume }
 }
 
 function toStock(item: CatalogItem, rows: TiingoRow[]): Stock | null {
@@ -46,6 +72,8 @@ function toStock(item: CatalogItem, rows: TiingoRow[]): Stock | null {
     price: last.close,
     change,
     changePercent: (change / previous.close) * 100,
+    spark: rows.slice(-SPARK_POINTS).map((row) => row.close),
+    stats: toStats(last),
   }
 }
 
