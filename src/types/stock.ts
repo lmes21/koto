@@ -1,3 +1,11 @@
+export interface DayStats {
+  open: number
+  high: number
+  low: number
+  close: number
+  volume: number
+}
+
 export interface Stock {
   symbol: string
   name: string
@@ -5,6 +13,8 @@ export interface Stock {
   price: number
   change: number
   changePercent: number
+  spark?: number[]
+  stats?: DayStats
 }
 
 export interface PricePoint {
