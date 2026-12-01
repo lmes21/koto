@@ -8,7 +8,8 @@ import {
   YAxis,
 } from 'recharts'
 import type { PricePoint } from '../types/stock'
-import { formatPrice } from '../utils/format'
+import { formatShortDate } from '../utils/formatDate'
+import { ChartTooltip } from './ChartTooltip'
 
 interface PriceChartProps {
   data: PricePoint[]
@@ -26,6 +27,7 @@ export function PriceChart({ data, isUp }: PriceChartProps) {
       </div>
     )
   }
+
   const color = isUp ? '#6ee7a8' : '#f87171'
 
   return (
@@ -49,6 +51,7 @@ export function PriceChart({ data, isUp }: PriceChartProps) {
             tickLine={false}
             axisLine={false}
             minTickGap={40}
+            tickFormatter={(value: string) => formatShortDate(value)}
           />
           <YAxis
             domain={['auto', 'auto']}
@@ -60,13 +63,7 @@ export function PriceChart({ data, isUp }: PriceChartProps) {
           />
           <Tooltip
             cursor={{ stroke: color, strokeDasharray: '4 4' }}
-            contentStyle={{
-              background: '#1c1c1e',
-              border: '1px solid #262629',
-              borderRadius: 12,
-            }}
-            labelStyle={{ color: '#a1a1aa' }}
-            formatter={(value) => formatPrice(Number(value))}
+            content={<ChartTooltip />}
           />
           <Area
             type="monotone"
