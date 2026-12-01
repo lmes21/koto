@@ -1,5 +1,6 @@
-import { lazy, Suspense } from 'react'
+import { lazy } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import { AppShell } from './components/AppShell'
 import { DataSourceProvider } from './context/DataSourceProvider'
 import { HomePage } from './pages/HomePage'
 
@@ -13,22 +14,13 @@ function App() {
   return (
     <DataSourceProvider>
       <BrowserRouter>
-        <Suspense
-          fallback={
-            <div
-              role="status"
-              className="min-h-screen bg-slate-950 p-8 text-center text-slate-400"
-            >
-              Cargando…
-            </div>
-          }
-        >
-          <Routes>
+        <Routes>
+          <Route element={<AppShell />}>
             <Route path="/" element={<HomePage />} />
             <Route path="/stock/:symbol" element={<StockDetailPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </Suspense>
+          </Route>
+        </Routes>
       </BrowserRouter>
     </DataSourceProvider>
   )

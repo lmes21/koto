@@ -1,5 +1,4 @@
 import { useCallback, useState } from 'react'
-import { DataSourceSettings } from '../components/DataSourceSettings'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { Pagination } from '../components/Pagination'
 import { SearchBar } from '../components/SearchBar'
@@ -107,30 +106,12 @@ export function HomePage() {
       : 'No hay acciones que coincidan con tu búsqueda.'
 
   return (
-    <div className="min-h-screen bg-canvas text-ink">
-      <header className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-8">
-        <div className="flex items-center gap-3">
-          <span
-            aria-hidden="true"
-            className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface-raised text-up"
-          >
-            <svg viewBox="0 0 32 32" className="h-6 w-6">
-              <path
-                d="M8 22 L14 14 L18 18 L25 9"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="3"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </span>
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">Koto</h1>
-            <p className="text-sm text-ink-muted">Panel de acciones</p>
-          </div>
-        </div>
-        <DataSourceSettings />
+    <div>
+      <header className="mx-auto max-w-6xl px-4 pb-6">
+        <h1 className="text-2xl font-semibold tracking-tight">Panel de acciones</h1>
+        <p className="mt-1 text-sm text-ink-muted">
+          Busca, filtra y sigue tus empresas favoritas.
+        </p>
       </header>
 
       <section className="mx-auto max-w-6xl space-y-4 px-4 pb-6">
@@ -160,7 +141,7 @@ export function HomePage() {
         </div>
       </section>
 
-      <main className="mx-auto max-w-6xl px-4 pb-12">
+      <div className="mx-auto max-w-6xl px-4 pb-12">
         {loading && !data ? (
           <div
             className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
@@ -210,7 +191,7 @@ export function HomePage() {
             : 'Datos de mercado: Tiingo.'}{' '}
           Esto no es consejo de inversión.
         </p>
-      </main>
+      </div>
     </div>
   )
 }

@@ -35,7 +35,7 @@ export function StockDetailPage() {
   const { data: stock, loading, error, retry } = useAsync(loadStock)
 
   return (
-    <div className="min-h-screen bg-canvas text-ink">
+    <div>
       <div className="mx-auto max-w-6xl px-4 py-8">
         {loading ? (
           <div
