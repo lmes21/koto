@@ -15,9 +15,15 @@ import { RANGE_DAYS, type TimeRange } from '../data/mockHistory'
 import { useAsync } from '../hooks/useAsync'
 import { useFavorites } from '../hooks/useFavorites'
 import type { Stock } from '../types/stock'
-import { formatPercent, formatPrice } from '../utils/format'
+import { formatPercent, formatPrice, formatVolume } from '../utils/format'
 
 const ranges = Object.keys(RANGE_DAYS) as TimeRange[]
+
+interface StatItem {
+  label: string
+  value: string
+  tone?: 'up' | 'down'
+}
 
 export function StockDetailPage() {
   const { symbol = '' } = useParams()
@@ -100,6 +106,29 @@ function StockDetail({ stock }: { stock: Stock }) {
     : 0
   const isUp = rangeChange >= 0
   const dayUp = stock.changePercent >= 0
+
+  const dayStats = stock.stats
+  const dayVariation: StatItem = {
+    label: 'Variación hoy',
+    value: formatPercent(stock.changePercent),
+    tone: dayUp ? 'up' : 'down',
+  }
+  const statItems: StatItem[] = dayStats
+    ? [
+      { label: 'Apertura', value: formatPrice(dayStats.open) },
+      { label: 'Cierre', value: formatPrice(dayStats.close) },
+      { label: 'Volumen', value: formatVolume(dayStats.volume) },
+      { label: 'Máximo del día', value: formatPrice(dayStats.high) },
+      { label: 'Mínimo del día', value: formatPrice(dayStats.low) },
+      dayVariation,
+    ]
+    : hasData
+      ? [
+        { label: 'Mínimo del periodo', value: formatPrice(Math.min(...closes)) },
+        { label: 'Máximo del periodo', value: formatPrice(Math.max(...closes)) },
+        dayVariation,
+      ]
+      : []
 
   const sectorPeers = STOCK_CATALOG.filter(
     (item) => item.sector === stock.sector && item.symbol !== stock.symbol,
@@ -192,29 +221,26 @@ function StockDetail({ stock }: { stock: Stock }) {
             )}
           </section>
 
-          {hasData && (
-            <dl className="mt-6 grid grid-cols-3 gap-3 sm:gap-4">
-              <div className="rounded-2xl border border-line bg-surface p-4">
-                <dt className="text-xs text-ink-muted">Mínimo del periodo</dt>
-                <dd className="mt-1 text-lg font-semibold">
-                  {formatPrice(Math.min(...closes))}
-                </dd>
-              </div>
-              <div className="rounded-2xl border border-line bg-surface p-4">
-                <dt className="text-xs text-ink-muted">Máximo del periodo</dt>
-                <dd className="mt-1 text-lg font-semibold">
-                  {formatPrice(Math.max(...closes))}
-                </dd>
-              </div>
-              <div className="rounded-2xl border border-line bg-surface p-4">
-                <dt className="text-xs text-ink-muted">Variación hoy</dt>
-                <dd
-                  className={`mt-1 text-lg font-semibold ${dayUp ? 'text-up' : 'text-down'
-                    }`}
+          {statItems.length > 0 && (
+            <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+              {statItems.map((item) => (
+                <div
+                  key={item.label}
+                  className="rounded-2xl border border-line bg-surface p-4"
                 >
-                  {formatPercent(stock.changePercent)}
-                </dd>
-              </div>
+                  <dt className="text-xs text-ink-muted">{item.label}</dt>
+                  <dd
+                    className={`mt-1 text-lg font-semibold ${item.tone === 'up'
+                        ? 'text-up'
+                        : item.tone === 'down'
+                          ? 'text-down'
+                          : ''
+                      }`}
+                  >
+                    {item.value}
+                  </dd>
+                </div>
+              ))}
             </dl>
           )}
         </div>
