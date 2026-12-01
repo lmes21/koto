@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import type { Stock } from '../types/stock'
 import { formatPercent, formatPrice } from '../utils/format'
+import { FavoriteButton } from './FavoriteButton'
 import { StockAvatar } from './StockAvatar'
 
 interface StockCardProps {
@@ -25,31 +26,11 @@ export function StockCard({ stock, isFavorite, onToggleFavorite }: StockCardProp
             <p className="truncate text-sm text-ink-muted">{stock.name}</p>
           </div>
         </Link>
-        <button
-          type="button"
-          onClick={() => onToggleFavorite(stock.symbol)}
-          aria-pressed={isFavorite}
-          aria-label={
-            isFavorite
-              ? `Quitar ${stock.symbol} de favoritos`
-              : `Añadir ${stock.symbol} a favoritos`
-          }
-          className={`rounded-full p-1 transition ${
-            isFavorite ? 'text-amber-300' : 'text-ink-muted hover:text-ink'
-          }`}
-        >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            className="h-6 w-6"
-            fill={isFavorite ? 'currentColor' : 'none'}
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinejoin="round"
-          >
-            <path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3Z" />
-          </svg>
-        </button>
+        <FavoriteButton
+          symbol={stock.symbol}
+          isFavorite={isFavorite}
+          onToggle={onToggleFavorite}
+        />
       </div>
 
       <div className="mt-6 flex items-end justify-between gap-3">
@@ -57,9 +38,8 @@ export function StockCard({ stock, isFavorite, onToggleFavorite }: StockCardProp
           {formatPrice(stock.price)}
         </p>
         <span
-          className={`rounded-full px-2.5 py-1 text-xs font-medium ${
-            isUp ? 'bg-up/15 text-up' : 'bg-down/15 text-down'
-          }`}
+          className={`rounded-full px-2.5 py-1 text-xs font-medium ${isUp ? 'bg-up/15 text-up' : 'bg-down/15 text-down'
+            }`}
         >
           {isUp ? '▲' : '▼'} {formatPercent(stock.changePercent)}
         </span>
