@@ -1,7 +1,10 @@
 import { useCallback, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { ErrorMessage } from '../components/ErrorMessage'
+import { FavoriteButton } from '../components/FavoriteButton'
+import { pillClass } from '../components/pillClass'
 import { PriceChart } from '../components/PriceChart'
+import { StockAvatar } from '../components/StockAvatar'
 import { useDataSource } from '../context/dataSourceContext'
 import { RANGE_DAYS, type TimeRange } from '../data/mockHistory'
 import { useAsync } from '../hooks/useAsync'
@@ -21,9 +24,9 @@ export function StockDetailPage() {
   const { data: stock, loading, error, retry } = useAsync(loadStock)
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
+    <div className="min-h-screen bg-canvas text-ink">
       <div className="mx-auto max-w-4xl px-4 py-8">
-        <Link to="/" className="text-sm text-slate-400 hover:text-slate-200">
+        <Link to="/" className="text-sm text-ink-muted transition hover:text-ink">
           ← Volver al panel
         </Link>
 
@@ -34,9 +37,9 @@ export function StockDetailPage() {
               role="status"
               aria-label="Cargando acción"
             >
-              <div className="h-9 w-32 rounded bg-slate-800" />
-              <div className="h-10 w-48 rounded bg-slate-800" />
-              <div className="h-72 rounded-2xl bg-slate-800" />
+              <div className="h-14 w-64 rounded-2xl bg-surface-raised" />
+              <div className="h-12 w-56 rounded-2xl bg-surface-raised" />
+              <div className="h-80 rounded-3xl bg-surface-raised" />
             </div>
           ) : error ? (
             <ErrorMessage message={error} onRetry={retry} />
@@ -62,78 +65,81 @@ function StockDetail({ stock }: { stock: Stock }) {
   )
   const history = useAsync(loadHistory)
 
-  const favorite = isFavorite(stock.symbol)
   const closes = history.data?.map((point) => point.close) ?? []
   const hasData = closes.length > 0
   const rangeChange = hasData
     ? ((closes[closes.length - 1] - closes[0]) / closes[0]) * 100
     : 0
   const isUp = rangeChange >= 0
+  const dayUp = stock.changePercent >= 0
 
   return (
     <>
-      <header className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">{stock.symbol}</h1>
-          <p className="text-slate-400">
-            {stock.name} · {stock.sector}
-          </p>
+      <header className="flex items-center justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-4">
+          <StockAvatar symbol={stock.symbol} size="lg" />
+          <div className="min-w-0">
+            <h1 className="truncate text-2xl font-semibold tracking-tight">
+              {stock.name}
+            </h1>
+            <p className="text-sm text-ink-muted">
+              {stock.symbol} · {stock.sector}
+            </p>
+          </div>
         </div>
-        <button
-          type="button"
-          onClick={() => toggleFavorite(stock.symbol)}
-          aria-pressed={favorite}
-          aria-label={
-            favorite
-              ? `Quitar ${stock.symbol} de favoritos`
-              : `Añadir ${stock.symbol} a favoritos`
-          }
-          className={`text-3xl leading-none transition ${
-            favorite ? 'text-amber-400' : 'text-slate-600 hover:text-slate-400'
-          }`}
-        >
-          {favorite ? '★' : '☆'}
-        </button>
+        <FavoriteButton
+          symbol={stock.symbol}
+          isFavorite={isFavorite(stock.symbol)}
+          onToggle={toggleFavorite}
+          size="lg"
+        />
       </header>
 
-      <p className="mt-6 text-4xl font-bold">{formatPrice(stock.price)}</p>
+      <div className="mt-8 flex flex-wrap items-center gap-3">
+        <p className="text-5xl font-semibold tracking-tight">
+          {formatPrice(stock.price)}
+        </p>
+        {hasData && (
+          <span
+            className={`rounded-full px-3 py-1 text-sm font-medium ${isUp ? 'bg-up/15 text-up' : 'bg-down/15 text-down'
+              }`}
+          >
+            {isUp ? '▲' : '▼'} {formatPercent(rangeChange)}
+          </span>
+        )}
+      </div>
       {hasData && (
-        <p
-          className={`mt-1 text-sm font-medium ${
-            isUp ? 'text-emerald-400' : 'text-rose-400'
-          }`}
-        >
-          {isUp ? '▲' : '▼'} {formatPercent(rangeChange)} en el periodo
-          seleccionado
+        <p className="mt-2 text-sm text-ink-muted">
+          Variación en el periodo seleccionado
         </p>
       )}
 
-      <div className="mt-6 flex gap-2" role="group" aria-label="Periodo del gráfico">
+      <div
+        className="mt-6 flex flex-wrap gap-2"
+        role="group"
+        aria-label="Periodo del gráfico"
+      >
         {ranges.map((item) => (
           <button
             key={item}
             type="button"
             onClick={() => setRange(item)}
             aria-pressed={range === item}
-            className={`rounded-full px-3 py-1 text-sm transition ${
-              range === item
-                ? 'bg-sky-500 text-slate-950'
-                : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-            }`}
+            className={pillClass(range === item)}
           >
             {item}
           </button>
         ))}
       </div>
 
-      <section className="mt-4 rounded-2xl border border-slate-800 bg-slate-900 p-4">
+      <section className="mt-4 rounded-3xl border border-line bg-surface p-4 sm:p-6">
         {history.error ? (
           <ErrorMessage message={history.error} onRetry={history.retry} />
         ) : history.data ? (
           <PriceChart data={history.data} isUp={isUp} />
         ) : (
           <div
-            className="h-72 animate-pulse rounded-xl bg-slate-800"
+            className="h-72 animate-pulse rounded-2xl bg-surface-raised sm:h-80"
             role="status"
             aria-label="Cargando gráfico"
           />
@@ -141,25 +147,32 @@ function StockDetail({ stock }: { stock: Stock }) {
       </section>
 
       {hasData && (
-        <dl className="mt-4 grid grid-cols-3 gap-4 text-center">
-          <div className="rounded-xl bg-slate-900 p-4">
-            <dt className="text-xs text-slate-400">Mínimo</dt>
-            <dd className="mt-1 font-semibold">{formatPrice(Math.min(...closes))}</dd>
+        <dl className="mt-4 grid grid-cols-3 gap-3 sm:gap-4">
+          <div className="rounded-2xl border border-line bg-surface p-4">
+            <dt className="text-xs text-ink-muted">Mínimo</dt>
+            <dd className="mt-1 text-lg font-semibold">
+              {formatPrice(Math.min(...closes))}
+            </dd>
           </div>
-          <div className="rounded-xl bg-slate-900 p-4">
-            <dt className="text-xs text-slate-400">Máximo</dt>
-            <dd className="mt-1 font-semibold">{formatPrice(Math.max(...closes))}</dd>
+          <div className="rounded-2xl border border-line bg-surface p-4">
+            <dt className="text-xs text-ink-muted">Máximo</dt>
+            <dd className="mt-1 text-lg font-semibold">
+              {formatPrice(Math.max(...closes))}
+            </dd>
           </div>
-          <div className="rounded-xl bg-slate-900 p-4">
-            <dt className="text-xs text-slate-400">Variación hoy</dt>
-            <dd className="mt-1 font-semibold">
+          <div className="rounded-2xl border border-line bg-surface p-4">
+            <dt className="text-xs text-ink-muted">Variación hoy</dt>
+            <dd
+              className={`mt-1 text-lg font-semibold ${dayUp ? 'text-up' : 'text-down'
+                }`}
+            >
               {formatPercent(stock.changePercent)}
             </dd>
           </div>
         </dl>
       )}
 
-      <p className="mt-8 text-center text-xs text-slate-400">
+      <p className="mt-8 text-center text-xs text-ink-muted">
         {provider.kind === 'demo'
           ? 'Modo demo: datos de ejemplo.'
           : 'Datos de mercado: Tiingo.'}{' '}
