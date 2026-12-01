@@ -16,6 +16,16 @@ interface PriceChartProps {
 }
 
 export function PriceChart({ data, isUp }: PriceChartProps) {
+  if (data.length < 2) {
+    return (
+      <div
+        role="status"
+        className="flex h-72 items-center justify-center text-center text-sm text-ink-muted"
+      >
+        Aún no hay suficiente historial para dibujar el gráfico.
+      </div>
+    )
+  }
   const color = isUp ? '#6ee7a8' : '#f87171'
 
   return (
