@@ -16,6 +16,7 @@ import type { Trend } from '../types/stock'
 import { filterCatalog } from '../utils/filterCatalog'
 import { filterStocks } from '../utils/filterStocks'
 import { paginate, totalPages } from '../utils/paginate'
+import { pillClass } from '../components/pillClass'
 
 const PAGE_SIZE = 6
 const SECTORS = [...new Set(STOCK_CATALOG.map((item) => item.sector))]
@@ -107,10 +108,27 @@ export function HomePage() {
 
   return (
     <div className="min-h-screen bg-canvas text-ink">
-      <header className="mx-auto flex max-w-6xl flex-wrap items-start justify-between gap-4 px-4 py-8">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Koto</h1>
-          <p className="mt-1 text-slate-400">Panel de acciones</p>
+      <header className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-8">
+        <div className="flex items-center gap-3">
+          <span
+            aria-hidden="true"
+            className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface-raised text-up"
+          >
+            <svg viewBox="0 0 32 32" className="h-6 w-6">
+              <path
+                d="M8 22 L14 14 L18 18 L25 9"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="3"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </span>
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight">Koto</h1>
+            <p className="text-sm text-ink-muted">Panel de acciones</p>
+          </div>
         </div>
         <DataSourceSettings />
       </header>
@@ -126,7 +144,7 @@ export function HomePage() {
           {canFilterByTrend ? (
             <TrendFilter selected={trend} onSelect={handleTrendChange} />
           ) : (
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-ink-muted">
               La tendencia solo se filtra en modo demo: con datos reales se
               consulta una página cada vez para cuidar el límite de Tiingo.
             </p>
@@ -135,11 +153,7 @@ export function HomePage() {
             type="button"
             onClick={() => handleOnlyFavoritesChange(!onlyFavorites)}
             aria-pressed={onlyFavorites}
-            className={`rounded-full px-3 py-1 text-sm transition ${
-              onlyFavorites
-                ? 'bg-amber-400 text-slate-950'
-                : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-            }`}
+            className={pillClass(onlyFavorites)}
           >
             ★ Solo favoritas
           </button>
@@ -160,7 +174,7 @@ export function HomePage() {
         ) : error ? (
           <ErrorMessage message={error} onRetry={retry} />
         ) : visibleStocks.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-slate-800 p-8 text-center text-slate-400">
+          <p className="rounded-2xl border border-dashed border-line p-8 text-center text-ink-muted">
             {emptyMessage}
           </p>
         ) : (
@@ -190,7 +204,7 @@ export function HomePage() {
           onPageChange={setPage}
         />
 
-        <p className="mt-8 text-center text-xs text-slate-400">
+        <p className="mt-8 text-center text-xs text-ink-muted">
           {provider.kind === 'demo'
             ? 'Modo demo: datos de ejemplo.'
             : 'Datos de mercado: Tiingo.'}{' '}
